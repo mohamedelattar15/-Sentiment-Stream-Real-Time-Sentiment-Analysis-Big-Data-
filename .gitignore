@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+.env
+
+# Docker
+.docker_compose_cache/
+
+# Data & Models
+data/*.csv
+!data/twitter_validation.csv
+predictor/model.pkl
+predictor/spark_model/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

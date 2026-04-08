@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twitter Sentiment Analytics | Big Data Platform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --accent: #38bdf8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding-bottom: 50px;
+        }
+
+        .navbar {
+            background-color: rgba(15, 23, 42, 0.8) !important;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #334155;
+            padding: 1.5rem 0;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            letter-spacing: -1px;
+            font-size: 1.5rem;
+            color: var(--accent) !important;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid #334155;
+            font-weight: 600;
+            padding: 1rem 1.25rem;
+        }
+
+        .stat-card .card-body {
+            padding: 1.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0.5rem 0;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 9999px;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent);
+        }
+
+        .table {
+            color: var(--text-main);
+        }
+
+        .table thead th {
+            border-bottom: 2px solid #334155;
+            color: #94a3b8;
+            font-weight: 500;
+            font-size: 0.8rem;
+        }
+
+        .table tbody td {
+            border-bottom: 1px solid #334155;
+            vertical-align: middle;
+        }
+
+        .badge-pill {
+            border-radius: 50px;
+            padding: 0.4rem 0.8rem;
+            font-weight: 600;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-dark sticky-top">
+        <div class="container">
+            <span class="navbar-brand">TWITTER <span style="color:white">SENTIMENT</span> ENGINE</span>
+            <div class="d-flex align-items-center">
+                <div class="me-3 text-end d-none d-md-block">
+                    <div style="font-size: 0.7rem; color: #94a3b8;">SYSTEM STATUS</div>
+                    <div id="status-text" style="font-size: 0.85rem; font-weight: 600; color: var(--success);">STREAMING
+                        ACTIVE</div>
+                </div>
+                <div class="metric-badge" id="throughput-val">0.00 msg/s</div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Dashboard Stats -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="stat-label">Total Ingested</div>
+                        <div class="stat-value" id="total-tweets">0</div>
+                        <div class="progress mt-2" style="height: 4px; background: #334155;">
+                            <div class="progress-bar bg-info" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body border-start border-success border-4">
+                        <div class="stat-label">Positive</div>
+                        <div class="stat-value text-success" id="positive-count">0</div>
+                        <div id="positive-percent" style="font-size: 0.75rem; color: #94a3b8;">0% of total</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body border-start border-danger border-4">
+                        <div class="stat-label">Negative</div>
+                        <div class="stat-value text-danger" id="negative-count">0</div>
+                        <div id="negative-percent" style="font-size: 0.75rem; color: #94a3b8;">0% of total</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body border-start border-warning border-4">
+                        <div class="stat-label">Neutral</div>
+                        <div class="stat-value text-warning" id="neutral-count">0</div>
+                        <div id="neutral-percent" style="font-size: 0.75rem; color: #94a3b8;">0% of total</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="row mb-4">
+            <div class="col-lg-5">
+                <div class="card h-100">
+                    <div class="card-header">DISTRIBUTION ENGINE</div>
+                    <div class="card-body d-flex align-items-center justify-content-center">
+                        <div id="sentiment-pie-chart" style="width: 100%; height: 350px;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="card h-100">
+                    <div class="card-header">REAL-TIME TRENDS</div>
+                    <div class="card-body">
+                        <div id="time-series-chart" style="width: 100%; height: 350px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>ENTITY-LEVEL ANALYSIS</span>
+                        <small class="text-muted">Breakdown by categorized entities</small>
+                    </div>
+                    <div class="card-body">
+                        <div id="entity-chart" style="width: 100%; height: 400px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Feed -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>LIVE STREAM FEED</span>
+                        <div class="spinner-grow spinner-grow-sm text-info" role="status"></div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0" id="tweets-table">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-4">TWEET ID</th>
+                                        <th>CONTENT PREVIEW</th>
+                                        <th>MODEL PREDICTION</th>
+                                        <th>CONFIDENCE</th>
+                                        <th class="pe-4 text-end">INGESTION TIME</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const THEME = {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { color: '#94a3b8', family: 'Inter' },
+            margin: { t: 30, b: 40, l: 40, r: 20 }
+        };
+
+        function updateBigDataMetrics() {
+            fetch('/api/bigdata-metrics')
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('throughput-val').textContent = `${data.throughput} msg/s`;
+                    const statusText = document.getElementById('status-text');
+                    statusText.textContent = data.status.toUpperCase();
+                    statusText.style.color = data.throughput > 0 ? 'var(--success)' : 'var(--warning)';
+                });
+        }
+
+        function updateStats() {
+            fetch('/api/stats')
+                .then(response => response.json())
+                .then(data => {
+                    const total = data.total_tweets;
+                    document.getElementById('total-tweets').textContent = total.toLocaleString();
+
+                    const updatePanel = (id, count) => {
+                        document.getElementById(`${id}-count`).textContent = count.toLocaleString();
+                        const pct = total > 0 ? ((count / total) * 100).toFixed(1) : 0;
+                        document.getElementById(`${id}-percent`).textContent = `${pct}% of total`;
+                    };
+
+                    updatePanel('positive', data.sentiment_counts['Positive'] || 0);
+                    updatePanel('negative', data.sentiment_counts['Negative'] || 0);
+                    updatePanel('neutral', data.sentiment_counts['Neutral'] || 0);
+
+                    // Pie Chart
+                    const pieData = [{
+                        values: Object.values(data.sentiment_counts),
+                        labels: Object.keys(data.sentiment_counts),
+                        type: 'pie',
+                        hole: 0.6,
+                        marker: { colors: ['#10b981', '#ef4444', '#f59e0b', '#64748b'] },
+                        textinfo: 'label+percent',
+                        insidetextorientation: 'radial'
+                    }];
+                    Plotly.react('sentiment-pie-chart', pieData, { ...THEME, showlegend: false });
+
+                    // Table
+                    const tableBody = document.querySelector('#tweets-table tbody');
+                    tableBody.innerHTML = '';
+                    data.recent_tweets.forEach(tweet => {
+                        const row = tableBody.insertRow();
+                        const confPct = tweet.confidence ? (tweet.confidence * 100).toFixed(1) : '0.0';
+                        const confClass = tweet.confidence > 0.8 ? 'text-success' : (tweet.confidence > 0.5 ? 'text-warning' : 'text-danger');
+
+                        row.innerHTML = `
+                            <td class="ps-4 text-muted" style="font-size:0.8rem">#${tweet.tweet_id}</td>
+                            <td style="font-size:0.9rem">${tweet.tweet_text.substring(0, 80)}${tweet.tweet_text.length > 80 ? '...' : ''}</td>
+                            <td><span class="badge-pill bg-${getSentimentColor(tweet.sentiment_predicted)}">${tweet.sentiment_predicted}</span></td>
+                            <td class="fw-bold ${confClass}">${confPct}%</td>
+                            <td class="pe-4 text-end text-muted" style="font-size:0.8rem">${new Date(tweet.created_at).toLocaleTimeString()}</td>
+                        `;
+                    });
+                });
+        }
+
+        function getSentimentColor(s) {
+            return s === 'Positive' ? 'success' : (s === 'Negative' ? 'danger' : (s === 'Neutral' ? 'warning' : 'secondary'));
+        }
+
+        function loadCharts() {
+            Promise.all([
+                fetch('/api/sentiment-over-time').then(r => r.json()),
+                fetch('/api/entity-analysis').then(r => r.json())
+            ]).then(([timeData, entityData]) => {
+                const t = JSON.parse(timeData.graph);
+                t.layout = { ...t.layout, ...THEME, showlegend: true, legend: { orientation: 'h', y: -0.2 } };
+                Plotly.react('time-series-chart', t.data, t.layout);
+
+                const e = JSON.parse(entityData.graph);
+                e.layout = { ...e.layout, ...THEME, barmode: 'group' };
+                Plotly.react('entity-chart', e.data, e.layout);
+            });
+        }
+
+        setInterval(() => {
+            updateStats();
+            updateBigDataMetrics();
+            loadCharts();
+        }, 3000);
+
+        updateStats();
+        updateBigDataMetrics();
+        loadCharts();
+    </script>
+</body>
+
+</html>

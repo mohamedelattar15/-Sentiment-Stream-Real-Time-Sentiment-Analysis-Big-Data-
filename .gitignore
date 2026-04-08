@@ -12,6 +12,7 @@ env/
 # Data & Models
 data/*.csv
 !data/twitter_validation.csv
+!data/twitter_training.csv
 predictor/model.pkl
 predictor/spark_model/
 
